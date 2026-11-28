@@ -279,3 +279,59 @@ app_license = "mit"
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# ---------------------------------------------------------------------------
+# Alutech customisations
+# ---------------------------------------------------------------------------
+
+ITEM_WEIGHT_DOCTYPES = ("Sales Order Item", "Delivery Note Item")
+
+fixtures = [
+	{
+		"dt": "Custom Field",
+		"filters": [
+			[
+				"name",
+				"in",
+				[f"{dt}-{fn}" for dt in ITEM_WEIGHT_DOCTYPES for fn in ("custom_casting_weight", "custom_total_casting_weight")]
+				+ [
+					"Sales Order Item-custom_melting_loss",
+					"Sales Order Item-custom_conversion_amount",
+					"Delivery Note Item-custom_conversion_amount",
+					"Item-custom_casting_weight",
+					"Purchase Receipt-custom_supplier_invoice_no",
+					"Purchase Receipt-custom_supplier_invoice_date",
+					"Customer-custom_warehouse",
+				],
+			]
+		],
+	},
+	{
+		"dt": "Property Setter",
+		"filters": [
+			[
+				"name",
+				"in",
+				[f"{dt}-{fn}-label" for dt in ITEM_WEIGHT_DOCTYPES for fn in ("weight_per_unit", "total_weight")],
+			]
+		],
+	},
+]
+
+doctype_js = {
+	"Sales Order": "public/js/sales_order.js",
+	"Delivery Note": "public/js/delivery_note.js",
+}
+
+doc_events = {
+	"Sales Order": {
+		"validate": "alutech_custom.events.item_weight.set_item_weights",
+		"before_update_after_submit": "alutech_custom.events.item_weight.set_item_weights",
+	},
+	"Delivery Note": {
+		"validate": "alutech_custom.events.item_weight.set_item_weights",
+	},
+	"Purchase Receipt": {
+		"on_submit": "alutech_custom.events.purchase_receipt.create_draft_purchase_invoice",
+	},
+}
