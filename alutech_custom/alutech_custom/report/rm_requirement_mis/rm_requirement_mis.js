@@ -24,8 +24,7 @@ frappe.query_reports["RM Requirement MIS"] = {
 			fieldname: "month",
 			label: __("Month"),
 			fieldtype: "Select",
-			options: RM_MIS_MONTHS,
-			reqd: 1,
+			options: ["", ...RM_MIS_MONTHS],
 			default: RM_MIS_MONTHS[new Date().getMonth()],
 		},
 		{
@@ -73,7 +72,7 @@ frappe.query_reports["RM Requirement MIS"] = {
 			fieldname: "based_on",
 			label: __("Schedule Based On"),
 			fieldtype: "Select",
-			options: ["Delivery Date", "Order Date"],
+			options: ["", "Delivery Date", "Order Date"],
 			default: "Delivery Date",
 		},
 		{

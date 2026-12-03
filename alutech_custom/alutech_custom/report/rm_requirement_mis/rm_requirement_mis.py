@@ -19,8 +19,8 @@ MONTHS = [
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
-	if not filters.fiscal_year or not filters.month:
-		frappe.throw(_("Please select Fiscal Year and Month"))
+	if not filters.fiscal_year:
+		frappe.throw(_("Please select Fiscal Year"))
 
 	filters.from_date, filters.to_date = get_period(filters.fiscal_year, filters.month)
 
@@ -42,8 +42,12 @@ def get_total_row(rows, columns):
 	return total
 
 
-def get_period(fiscal_year, month):
-	start = getdate(frappe.db.get_value("Fiscal Year", fiscal_year, "year_start_date"))
+def get_period(fiscal_year, month=None):
+	start, end = frappe.db.get_value("Fiscal Year", fiscal_year, ["year_start_date", "year_end_date"])
+	start = getdate(start)
+	if not month:
+		# No month selected: whole fiscal year.
+		return start, getdate(end)
 	month_no = MONTHS.index(month) + 1
 	for i in range(12):
 		d = add_months(start, i)
@@ -94,7 +98,14 @@ def get_item_rows(filters):
 
 
 def get_so_data(filters):
-	date_field = "so.transaction_date" if filters.based_on == "Order Date" else "soi.delivery_date"
+	if filters.based_on == "Order Date":
+		date_cond = "so.transaction_date between %(from_date)s and %(to_date)s"
+	elif filters.based_on == "Delivery Date":
+		date_cond = "soi.delivery_date between %(from_date)s and %(to_date)s"
+	else:
+		# Blank: include the SO line if either its order date or delivery date is in the period.
+		date_cond = """(so.transaction_date between %(from_date)s and %(to_date)s
+			or soi.delivery_date between %(from_date)s and %(to_date)s)"""
 	conditions, values = common_conditions(filters, "so", "soi")
 	if filters.sales_order:
 		conditions.append("so.name = %(sales_order)s")
@@ -112,7 +123,7 @@ def get_so_data(filters):
 		from `tabSales Order` so
 		join `tabSales Order Item` soi on soi.parent = so.name
 		where so.docstatus = 1
-			and {date_field} between %(from_date)s and %(to_date)s
+			and {date_cond}
 			{"and " + " and ".join(conditions) if conditions else ""}
 		group by so.customer, soi.item_code
 		""",
