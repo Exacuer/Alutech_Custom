@@ -257,15 +257,6 @@ def get_customer_warehouses(customer):
 	return sorted(leaves)
 
 
-def rm_item_condition(filters, alias):
-	if not filters.rm_item_group:
-		return ""
-	return f"""and {alias}.item_code in (
-		select i.name from `tabItem` i join `tabItem Group` ig on ig.name = i.item_group
-		join `tabItem Group` p on p.name = %(rm_item_group)s
-		where ig.lft >= p.lft and ig.rgt <= p.rgt)"""
-
-
 def get_rm_opening(warehouses, filters):
 	if not warehouses:
 		return 0.0
@@ -275,7 +266,6 @@ def get_rm_opening(warehouses, filters):
 			select sum(sle.actual_qty) from `tabStock Ledger Entry` sle
 			where sle.is_cancelled = 0 and sle.warehouse in %(warehouses)s
 				and sle.posting_date < %(from_date)s
-				{rm_item_condition(filters, "sle")}
 			""",
 			{**filters, "warehouses": warehouses},
 		)[0][0]
@@ -293,7 +283,6 @@ def get_rm_received(warehouses, filters):
 			where se.docstatus = 1 and se.purpose = 'Material Receipt'
 				and se.posting_date between %(from_date)s and %(to_date)s
 				and sed.t_warehouse in %(warehouses)s
-				{rm_item_condition(filters, "sed")}
 			""",
 			{**filters, "warehouses": warehouses},
 		)[0][0]
